@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Simulador OAB 46 – Dinâmico Seguro</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    background: #0f172a;
+    color: #e5e7eb;
+}
+.app {
+    max-width: 440px;
+    margin: auto;
+    padding: 16px;
+}
+.card {
+    background: #1e293b;
+    border-radius: 14px;
+    padding: 18px;
+}
+.opcao {
+    background: #020617;
+    padding: 12px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    cursor: pointer;
+}
+.opcao:hover { background: #020617cc; }
+.feedback { margin-top: 12px; font-weight: bold; }
+.correto { color: #86efac; }
+.errado { color: #fca5a5; }
+button {
+    width: 100%;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    background: #22c55e;
+    font-weight: bold;
+    margin-top: 14px;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+<div class="card" id="card"></div>
+</div>
+
+<script>
+let indice = 0;
+let pontos = 0;
+let respondida = false;
+const TOTAL = 30;
+const questoes = [];
+
+function embaralhar(array) {
+    return array.sort(() => Math.random() - 0.5);
+}
+
+function gerarQuestao() {
+    const modelos = [
+        {
+            materia: "Direito Constitucional",
+            enunciado: () => `Os direitos e garantias fundamentais previstos na Constituição Federal:`,
+            correta: "Têm aplicação imediata",
+            alternativas: [
+                "Dependem de lei",
+                "Têm aplicação mediata",
+                "Têm aplicação imediata",
+                "São apenas programáticos",
+                "Aplicam-se só aos brasileiros"
+            ],
+            explicacao: "Art. 5º, §1º, CF."
+        },
+        {
+            materia: "Direito Civil",
+            enunciado: () => `Na responsabilidade civil objetiva, é correto afirmar que:`,
+            correta: "Dispensa a comprovação de culpa",
+            alternativas: [
+                "Exige dolo",
+                "Exige culpa",
+                "Dispensa nexo causal",
+                "Dispensa a comprovação de culpa",
+                "Depende de contrato"
+            ],
+            explicacao: "Responsabilidade objetiva dispensa culpa."
+        },
+        {
+            materia: "Processo Civil",
+            enunciado: () => `Segundo o CPC, a jurisdição caracteriza-se pelo princípio da:`,
+            correta: "Inércia",
+            alternativas: [
+                "Autotutela",
+                "Hierarquia",
+                "Inércia",
+                "Disponibilidade",
+                "Oficialidade"
+            ],
+            explicacao: "A jurisdição depende de provocação."
+        }
+    ];
+
+    const base = modelos[Math.floor(Math.random() * modelos.length)];
+
+    const alternativasEmbaralhadas = embaralhar([...base.alternativas]);
+    const letras = ["A", "B", "C", "D", "E"];
+    const alternativas = {};
+    let corretaLetra = "";
+
+    alternativasEmbaralhadas.forEach((txt, i) => {
+        alternativas[letras[i]] = txt;
+        if (txt === base.correta) corretaLetra = letras[i];
+    });
+
+    return {
+        materia: base.materia,
+        enunciado: base.enunciado(),
+        alternativas,
+        correta: corretaLetra,
+        explicacao: base.explicacao
+    };
+}
+
+// gera 30 questões diferentes
+while (questoes.length < TOTAL) {
+    questoes.push(gerarQuestao());
+}
+
+function renderizar() {
+    respondida = false;
+    const card = document.getElementById("card");
+
+    if (indice >= TOTAL) {
+        card.innerHTML = `
+        <h3>🏁 Fim do Simulado</h3>
+        <p>Pontuação: <strong>${pontos}/${TOTAL}</strong></p>
+        `;
+        return;
+    }
+
+    const q = questoes[indice];
+    let html = `
+    <h3>${q.materia} — ${indice + 1}/${TOTAL}</h3>
+    <p>${q.enunciado}</p>
+    `;
+
+    for (let l in q.alternativas) {
+        html += `
+        <div class="opcao" onclick="responder('${l}')">
+        <strong>${l})</strong> ${q.alternativas[l]}
+        </div>`;
+    }
+
+    html += `<div id="feedback" class="feedback"></div>`;
+    card.innerHTML = html;
+}
+
+function responder(letra) {
+    if (respondida) return;
+    respondida = true;
+
+    const q = questoes[indice];
+    const fb = document.getElementById("feedback");
+
+    if (letra === q.correta) {
+        fb.innerHTML = `✅ Correto<br>${q.explicacao}`;
+        fb.className = "feedback correto";
+        pontos++;
+    } else {
+        fb.innerHTML = `❌ Errado<br>✔ ${q.correta}<br>${q.explicacao}`;
+        fb.className = "feedback errado";
+    }
+
+    fb.innerHTML += `<button onclick="proxima()">Próxima</button>`;
+}
+
+function proxima() {
+    indice++;
+    renderizar();
+}
+
+renderizar();
+</script>
+</body>
+</html>
